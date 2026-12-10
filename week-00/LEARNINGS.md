@@ -25,3 +25,32 @@ Explain each in your own words, without notes.
 - Tokens decide a model's response time, its cost and its limit, since every model has a context window.
 - Output tokens cost more because the model has to loop to predict each next token, which increases the cost.
 - Pasting the whole manual into every question increases the cost and the response time, and can reduce accuracy.
+
+## Lesson 3: My first raw API call
+
+### What a raw LLM API call consists of
+
+- **URL:** the endpoint the POST request is sent to.
+- **Headers:** the API key (`x-goog-api-key`) and `Content-Type: application/json`.
+- **Body:** the model name and the input (the question), sent as a JSON string.
+- **Response:** the answer is in the `steps` array, inside the step whose type is `model_output`.
+- **Token counts:** in the `usage` object.
+
+### Two kinds of failure
+
+- **`fetch` throws:** a network-level failure. No response arrived at all, for example because of a weak signal or a timeout.
+- **`res.ok` is false:** the server did respond, but with an error status code.
+
+### When to retry automatically
+
+- **Network errors and timeouts:** retry a few times, waiting a little longer each time (1s, 2s, 4s).
+- **503 (server overloaded):** retry the same way. Demand spikes usually pass within seconds, so this is the main case for automatic retries.
+- **429 (rate limit):** retry only if the wait the server asks for is short. If the daily quota is used up (like "retry in 4h47m"), don't retry: fail fast, switch to another model or tell the user.
+- **400, 401, 403 (my request is wrong, or my key or permissions are):** never retry. The same request will fail the same way, so fix the code instead.
+- Always cap the number of attempts (about 3) so a broken service can't keep my app retrying forever.
+
+### Thinking tokens
+
+- Thinking tokens are the model's rough work: it reasons privately before preparing the final answer, which is why they don't appear in the answer.
+- They are billed at the output token price, and output tokens are already the bigger share of the bill.
+- A higher thinking level is worth paying for in critical tasks, planning and problem-solving. For simple tasks like sorting or one-line answers, it only adds cost.
