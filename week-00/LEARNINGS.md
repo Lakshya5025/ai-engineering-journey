@@ -54,3 +54,27 @@ Explain each in your own words, without notes.
 - Thinking tokens are the model's rough work: it reasons privately before preparing the final answer, which is why they don't appear in the answer.
 - They are billed at the output token price, and output tokens are already the bigger share of the bill.
 - A higher thinking level is worth paying for in critical tasks, planning and problem-solving. For simple tasks like sorting or one-line answers, it only adds cost.
+
+## Lesson 4: A terminal chat with memory
+
+### Where the memory lives
+
+- A chatbot's memory lives in the script, not in the model.
+- Experiment (Case B): when I sent only the current message, the model forgot my name immediately. That proves the model has no memory of its own. It knows only what is in the script I send this time.
+
+### How tokens grow
+
+- Input tokens grow every turn, because the script carries all the previous questions and answers, until the context window fills up.
+- The rule I measured: this turn's input = last turn's input + last turn's output + my new message (for example, 14 + 18 + 11 = 43).
+- Output tokens don't grow that way, because output is only the one new reply. Its size depends on how long that answer is.
+- So every reply gets paid for more than once: first as output, then as input on every later turn.
+
+### Dropping the AI's replies from history
+
+- If I drop the AI's replies, it no longer knows what it said before. Follow-ups like "explain the second point" break, and it may give a different approach to the same problem.
+- An app might still drop them to save tokens, or when it wants a fresh answer every time.
+
+### throw instead of process.exit
+
+- Inside a shared function like `askModel`, I `throw` instead of calling `process.exit`, so the caller learns what went wrong and decides what to do.
+- In the chat, the loop catches the error, prints it and continues, so one failed request doesn't kill the whole conversation.
