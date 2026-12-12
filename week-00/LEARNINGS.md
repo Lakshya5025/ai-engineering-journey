@@ -100,3 +100,41 @@ Explain each in your own words, without notes.
 - **No history for my UI:** I can't show past messages to the user unless I store them myself anyway.
 
 So production apps usually keep their own history, and use server-side state only as an optional convenience.
+
+## Phase 0 wrap-up: what would 1,000 users cost?
+
+### Assumptions (from my own runs)
+
+- User message ~10 tokens, AI reply ~20 tokens, 0 thinking tokens (Flash-Lite at `minimal`).
+- `gemini-3.5-flash-lite`: $0.30 per 1M input tokens, $2.50 per 1M output tokens.
+- Before calculating, I checked a hidden assumption: one long thread per user, or many short threads? The cost is very different, so I calculated both.
+
+### My formula
+
+- Input tokens for message number n in one thread: `(i + o) × n − o`, where i = tokens per user message and o = tokens per reply.
+- With i = 10 and o = 20: message 1 = 10, message 2 = 40, message 3 = 70. Each message adds 30 more than the last.
+- The bill is the total over all messages, so I add the formula up for n = 1 to N (with a loop).
+
+### Results for 1,000 users, 20 messages each
+
+| | One thread × 20 messages | 20 threads × 1 message |
+|---|---|---|
+| Input per user | 5,900 | 200 |
+| Output per user | 400 | 400 |
+| Input cost | $1.77 | $0.06 |
+| Output cost | $1.00 | $1.00 |
+| Total | $2.77 | $1.06 |
+
+- My first try at the one-thread case was wrong: I added only the last reply and the new message, and forgot that each turn also carries the last turn's whole input.
+
+### Long threads grow quadratically
+
+- 100 messages in one thread = 149,500 input tokens per user, about 25× the 20-message thread for 5× the messages.
+- This is quadratic growth (with the square of the length), not exponential. Doubling a chat's length roughly quadruples its input bill.
+
+### Why chat apps suggest starting a new chat
+
+- **Cost:** input grows with the square of the conversation length.
+- **Accuracy:** in a huge context the model misses details and starts guessing.
+- **Response time:** there is more to read every turn, so responses get slower.
+- **Context window:** eventually the oldest messages get trimmed, so the bot forgets how the conversation started.
