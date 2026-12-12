@@ -78,3 +78,25 @@ Explain each in your own words, without notes.
 
 - Inside a shared function like `askModel`, I `throw` instead of calling `process.exit`, so the caller learns what went wrong and decides what to do.
 - In the chat, the loop catches the error, prints it and continues, so one failed request doesn't kill the whole conversation.
+
+## Lesson 4, Part 2: Letting Google keep the script
+
+### How it works
+
+- Instead of sending the whole script, I send only the new message plus `previous_interaction_id` (the `id` of the last interaction). Google's server rebuilds the script and feeds it to the model.
+- The model still has no memory. The memory just moves from my array to Google's database.
+
+### My prediction vs the measurement
+
+- Prediction: since the model has no memory, it still needs the complete script, so input tokens will grow the same way. The only gain is that I don't manage the script myself.
+- Measured: turn 2 input = 6 + 19 + 5 = 30. Same rule as my own chat, and `cached: 0`. My prediction was right: convenience, not savings (at least for short chats, since caching only kicks in for long prompts).
+
+### What I lose by letting Google keep the script
+
+- **Trimming control:** when the context window fills up, Google decides what happens, not me. My product might need a different trimming strategy.
+- **Editing history:** I can't drop the AI's replies or change what's in the script.
+- **Vendor lock-in:** the chat history lives at Google, so I can't switch AI providers without losing it.
+- **Expiry:** on the free tier, stored conversations are deleted after 1 day.
+- **No history for my UI:** I can't show past messages to the user unless I store them myself anyway.
+
+So production apps usually keep their own history, and use server-side state only as an optional convenience.

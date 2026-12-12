@@ -3,8 +3,11 @@
 
 const apiKey = process.env.GEMINI_API_KEY;
 
-export async function askModel(script) {
+export async function askModel(script, previousId) {
     console.log("sending....")
+
+    const body = { model: "gemini-3.5-flash-lite", input: script };
+    if (previousId) body.previous_interaction_id = previousId;   // only send fields we mean
 
     const res = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
         method: "POST",
@@ -12,7 +15,7 @@ export async function askModel(script) {
             "x-goog-api-key": apiKey,
             "Content-Type": "application/json",
         },
-        body: JSON.stringify({ model: "gemini-3.5-flash-lite", input: script }),
+        body: JSON.stringify(body),
         signal: AbortSignal.timeout(60000)
     })
 
