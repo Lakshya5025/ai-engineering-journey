@@ -1,0 +1,36 @@
+# Week 1: Learnings
+
+Started early, on Dec 13, before the ride.
+
+## Lesson 5: Trimming the script to a token budget
+
+Code: `week-01/chat.mjs`
+
+### Why trim, and the price
+
+- Trimming keeps the script under a token budget by leaving out the oldest conversation once it crosses the limit.
+- The price is memory loss: the model no longer knows what was said earlier. In my test, one very long reply pushed out the entire conversation, so my follow-up "what is the use" arrived with no context and the model thought my message had been cut off.
+- Facts survive trimming if they keep getting repeated in newer messages (the model repeated my name in its replies).
+
+### How the trimming works
+
+- Walk backwards from the newest line, keeping lines while the running total fits the budget, because the latest messages matter most.
+- Collecting backwards puts the newest line first in the array. The model continues after the last line, so without reversing it answered my oldest message instead of my latest one. Reversing restores oldest → newest.
+- Drop a leading `Assistant:` line: it's a reply whose question was trimmed away, so it makes no sense on its own.
+- Always keep the newest message, even if it alone is over budget: it's the user's actual question, and sending a script without it is pointless (it also crashed my code).
+- Trim what you send, not what you keep: `history` stays complete; only the script is trimmed.
+
+### How accurate is words ÷ 0.75?
+
+- It's a rough estimate. It ran about 15–40% low against Google's real counts, because labels (`User:`, `Assistant:`), punctuation and formatting cost tokens too.
+- It gets worse with other languages (like Hindi) and broken spelling, which break into more tokens.
+- What to do about it:
+  - **Safety margin:** keep the budget well under the real limit, or multiply the estimate by about 1.3.
+  - **Calibrate:** compare estimates with the exact `usage` counts over many messages and use the average ratio.
+  - **Use my formula:** next input ≈ last input (exact, from `usage`) + last output + new message, so only the new message needs estimating.
+  - **Exact counting:** a token-counting endpoint or tokenizer library, when precision really matters.
+
+### Engineering habits from this lesson
+
+- Test a function on its own with fake data (a unit test): no API calls, no quota, instant feedback. That's how the duplicate-message bug was found.
+- `.reverse()` changes the array itself, and `const b = a` doesn't copy an array (both names point to the same one). A real copy is `[...a]`.
