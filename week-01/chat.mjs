@@ -1,4 +1,4 @@
-// Lesson 5: a chat that trims old history so the script never passes a token budget.
+// Lessons 5–6: a chat that trims old history to a token budget and shows a live cost meter.
 // Run from the repo folder:  node --env-file=.env week-01/chat.mjs   (type "exit" to quit)
 
 import * as readline from "node:readline/promises";
@@ -15,6 +15,23 @@ const ASSISTANT = "Assistant: ";
 function estimateTokens(text) {
     const words = text.split(/\s+/).filter(Boolean).length;
     return Math.ceil(words / 0.75);
+}
+
+// --- Cost --------------------------------------------------------------------
+
+// gemini-3.5-flash-lite prices, per 1 million tokens. Thinking is billed at the output price.
+const INPUT_PRICE_PER_M = 0.30;
+const OUTPUT_PRICE_PER_M = 2.50;
+const USD_TO_INR = 92.40;
+
+// Running totals for the whole conversation, in ₹. Full precision: round only when printing.
+const totalCost = { inputTokenCost: 0, outputTokenCost: 0 };
+
+// Cost of one message in ₹. Only calculates: the caller adds it to the totals.
+function costOfUse(usage) {
+    const inputCost = usage.total_input_tokens * INPUT_PRICE_PER_M / 1_000_000 * USD_TO_INR;
+    const outputCost = (usage.total_output_tokens + usage.total_thought_tokens) * OUTPUT_PRICE_PER_M / 1_000_000 * USD_TO_INR;
+    return { inputCost, outputCost };
 }
 
 // --- Trimming ----------------------------------------------------------------
@@ -67,9 +84,15 @@ while (true) {
         history.push(ASSISTANT + result.modelOutput);
 
         const u = result.usage;
+        const useCost = costOfUse(u);
+        totalCost.inputTokenCost += useCost.inputCost;
+        totalCost.outputTokenCost += useCost.outputCost;
         console.log("AI: " + result.modelOutput);
         console.log(`[trim]   sent ${lines.length} of ${history.length - 1} lines (estimated ${estimate} tokens)`);
         console.log(`[tokens] input: ${u.total_input_tokens} | output: ${u.total_output_tokens} | thought: ${u.total_thought_tokens}`);
+        const messageTotal = useCost.inputCost + useCost.outputCost;
+        const conversationTotal = totalCost.inputTokenCost + totalCost.outputTokenCost;
+        console.log(`[cost]   this message: ₹${messageTotal.toFixed(4)} (in ₹${useCost.inputCost.toFixed(4)} + out ₹${useCost.outputCost.toFixed(4)}) | conversation: ₹${conversationTotal.toFixed(4)}`);
     } catch (error) {
         console.log("Error:", error.message);
         history.pop();   // forget the message that failed, so history stays in sync
