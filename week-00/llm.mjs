@@ -6,12 +6,13 @@ const MODEL = "gemini-3.5-flash-lite";
 const TIMEOUT_MS = 60_000;
 const apiKey = process.env.GEMINI_API_KEY;
 
-// Sends `input` to the model. Pass `previousId` to continue a conversation Google stores.
+// Sends `input` to the model. Options: `previousId` continues a conversation Google stores,
+// `config` becomes generation_config (e.g. { temperature: 0 }).
 // Returns { data, modelOutput, usage }. Throws on any failure: the caller decides what to do.
-export async function askModel(input, previousId) {
+export async function askModel(input, { previousId, config } = {}) {
     const body = { model: MODEL, input };
     if (previousId) body.previous_interaction_id = previousId;   // only send fields we mean
-
+    if (config) body.generation_config = config;   // temperature, thinking_level, max_output_tokens...
     const res = await fetch(API_URL, {
         method: "POST",
         headers: { "x-goog-api-key": apiKey, "Content-Type": "application/json" },

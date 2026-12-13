@@ -15,7 +15,7 @@ while (true) {
         break;
     }
     try {
-        const result = await askModel(userText, lastId);
+        const result = await askModel(userText, { previousId: lastId });
         console.log("AI: " + result.modelOutput);
         const u = result.usage;
         console.log(`[tokens] input: ${u.total_input_tokens} | output: ${u.total_output_tokens} | thought: ${u.total_thought_tokens} | cached: ${u.total_cached_tokens}`);
