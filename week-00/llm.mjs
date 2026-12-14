@@ -9,10 +9,11 @@ const apiKey = process.env.GEMINI_API_KEY;
 // Sends `input` to the model. Options: `previousId` continues a conversation Google stores,
 // `config` becomes generation_config (e.g. { temperature: 0 }).
 // Returns { data, modelOutput, usage }. Throws on any failure: the caller decides what to do.
-export async function askModel(input, { previousId, config } = {}) {
+export async function askModel(input, { previousId, config, system } = {}) {
     const body = { model: MODEL, input };
     if (previousId) body.previous_interaction_id = previousId;   // only send fields we mean
     if (config) body.generation_config = config;   // temperature, thinking_level, max_output_tokens...
+    if (system) body.system_instruction = system
     const res = await fetch(API_URL, {
         method: "POST",
         headers: { "x-goog-api-key": apiKey, "Content-Type": "application/json" },
